@@ -61,8 +61,8 @@ function App() {
       .reduce((sum, expense) => sum + Number(expense.amount), 0),
   }));
 
-  function addBalance(e) {
-    e.preventDefault();
+  function handleAddBalance(event) {
+    event.preventDefault();
 
     if (!incomeAmount) return;
 
@@ -78,12 +78,13 @@ function App() {
       category: "",
       date: "",
     });
+
     setEditExpense(null);
     setExpenseModal(true);
   }
 
-  function addOrUpdateExpense(e) {
-    e.preventDefault();
+  function handleAddOrUpdateExpense(event) {
+    event.preventDefault();
 
     const amount = Number(form.amount);
 
@@ -94,22 +95,27 @@ function App() {
 
     if (editExpense) {
       const oldAmount = Number(editExpense.amount);
-      const balanceAfterRefund = balance + oldAmount;
+      const availableBalance = balance + oldAmount;
 
-      if (amount > balanceAfterRefund) {
+      if (amount > availableBalance) {
         alert("You cannot spend more than your wallet balance");
         return;
       }
 
-      setExpenses(
-        expenses.map((expense) =>
-          expense.id === editExpense.id
-            ? { ...form, id: editExpense.id, amount }
-            : expense
-        )
+      const updatedExpenses = expenses.map((expense) =>
+        expense.id === editExpense.id
+          ? {
+              id: editExpense.id,
+              title: form.title,
+              amount,
+              category: form.category,
+              date: form.date,
+            }
+          : expense
       );
 
-      setBalance(balanceAfterRefund - amount);
+      setExpenses(updatedExpenses);
+      setBalance(availableBalance - amount);
     } else {
       if (amount > balance) {
         alert("You cannot spend more than your wallet balance");
@@ -118,8 +124,10 @@ function App() {
 
       const newExpense = {
         id: Date.now(),
-        ...form,
+        title: form.title,
         amount,
+        category: form.category,
+        date: form.date,
       };
 
       setExpenses([newExpense, ...expenses]);
@@ -137,21 +145,25 @@ function App() {
     setExpenseModal(false);
   }
 
-  function deleteExpense(id) {
-    const expense = expenses.find((item) => item.id === id);
+  function handleDeleteExpense(id) {
+    const expenseToDelete = expenses.find((expense) => expense.id === id);
 
-    setExpenses(expenses.filter((item) => item.id !== id));
-    setBalance(balance + Number(expense.amount));
+    if (!expenseToDelete) return;
+
+    setExpenses(expenses.filter((expense) => expense.id !== id));
+    setBalance(balance + Number(expenseToDelete.amount));
   }
 
-  function startEdit(expense) {
+  function handleEditExpense(expense) {
     setEditExpense(expense);
+
     setForm({
       title: expense.title,
       amount: expense.amount,
       category: expense.category,
       date: expense.date,
     });
+
     setExpenseModal(true);
   }
 
@@ -164,7 +176,12 @@ function App() {
           <h2>
             Wallet Balance: <span className="green">₹{balance}</span>
           </h2>
-          <button className="income-btn" onClick={() => setIncomeModal(true)}>
+
+          <button
+            type="button"
+            className="income-btn"
+            onClick={() => setIncomeModal(true)}
+          >
             + Add Income
           </button>
         </div>
@@ -173,7 +190,12 @@ function App() {
           <h2>
             Expenses: <span className="orange">₹{totalExpenses}</span>
           </h2>
-          <button className="expense-btn" onClick={openExpenseModal}>
+
+          <button
+            type="button"
+            className="expense-btn"
+            onClick={openExpenseModal}
+          >
             + Add Expense
           </button>
         </div>
@@ -192,6 +214,7 @@ function App() {
                   <Cell key={entry.name} fill={COLORS[entry.name]} />
                 ))}
               </Pie>
+
               <Legend />
             </PieChart>
           </ResponsiveContainer>
@@ -216,15 +239,17 @@ function App() {
                   <strong>₹{expense.amount}</strong>
 
                   <button
+                    type="button"
                     className="delete-btn"
-                    onClick={() => deleteExpense(expense.id)}
+                    onClick={() => handleDeleteExpense(expense.id)}
                   >
                     <Trash2 size={16} />
                   </button>
 
                   <button
+                    type="button"
                     className="edit-btn"
-                    onClick={() => startEdit(expense)}
+                    onClick={() => handleEditExpense(expense)}
                   >
                     <Pencil size={16} />
                   </button>
@@ -257,16 +282,16 @@ function App() {
       >
         <h2>Add Balance</h2>
 
-        <form onSubmit={addBalance} className="modal-form">
+        <form onSubmit={handleAddBalance} className="modal-form">
           <input
             type="number"
             placeholder="Income Amount"
             value={incomeAmount}
             required
-            onChange={(e) => setIncomeAmount(e.target.value)}
+            onChange={(event) => setIncomeAmount(event.target.value)}
           />
 
-          <button className="yellow-btn" type="submit">
+          <button type="submit" className="yellow-btn">
             Add Balance
           </button>
 
@@ -284,29 +309,39 @@ function App() {
       >
         <h2>{editExpense ? "Edit Expense" : "Add Expenses"}</h2>
 
-        <form onSubmit={addOrUpdateExpense} className="expense-form">
+        <form onSubmit={handleAddOrUpdateExpense} className="expense-form">
           <input
+            name="title"
             type="text"
             placeholder="Title"
             value={form.title}
             required
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            onChange={(event) =>
+              setForm({ ...form, title: event.target.value })
+            }
           />
 
           <input
+            name="price"
             type="number"
             placeholder="Price"
             value={form.amount}
             required
-            onChange={(e) => setForm({ ...form, amount: e.target.value })}
+            onChange={(event) =>
+              setForm({ ...form, amount: event.target.value })
+            }
           />
 
           <select
+            name="category"
             value={form.category}
             required
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
+            onChange={(event) =>
+              setForm({ ...form, category: event.target.value })
+            }
           >
             <option value="">Select category</option>
+
             {categories.map((category) => (
               <option key={category} value={category}>
                 {category}
@@ -315,13 +350,16 @@ function App() {
           </select>
 
           <input
+            name="date"
             type="date"
             value={form.date}
             required
-            onChange={(e) => setForm({ ...form, date: e.target.value })}
+            onChange={(event) =>
+              setForm({ ...form, date: event.target.value })
+            }
           />
 
-          <button className="yellow-btn" type="submit">
+          <button type="submit" className="yellow-btn">
             {editExpense ? "Update Expense" : "Add Expense"}
           </button>
 
